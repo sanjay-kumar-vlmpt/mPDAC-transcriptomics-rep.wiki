@@ -1,0 +1,15 @@
+
+mPDAC Transcriptomic Deconstruction
+
+The goal of this project is to identify novel biomarkers in metastatic pancreatic ductal adenocarcinoma (mPDAC) through integrative transcriptomic analysis of bulk and single-cell RNA-seq data from public databases.
+
+Overview:
+Pancreatic ductal adenocarcinoma (PDAC) is considered one of the most lethal malignancies, with a 5-year survival rate of approximately 12%. The metastatic condition of this malignancy (mPDAC) carries an even worse prognosis, with a 5-year survival rate of only ~3%. A significant limit to improving outcomes is the absence of reliable, specific biomarkers for early detection and therapeutic targeting of metastatic disease.
+
+This project aims to address this gap through a multi-layered transcriptomic approach:
+
+Bulk RNA-seq analysis — to identify differentially expressed genes (DEGs) at the cohort level.
+Single-cell RNA-seq analysis — to resolve cell-type-specific expression changes within the tumour microenvironment.
+Cross-dataset validation — to confirm specificity of candidate biomarkers across independent cohorts.
+Survival analysis — to assess clinical relevance of candidate biomarkers.
+Pan-cancer specificity checks — to confirm findings are specific to mPDAC rather than pan-cancer phenomena.
