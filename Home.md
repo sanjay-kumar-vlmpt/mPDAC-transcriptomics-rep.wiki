@@ -8,8 +8,8 @@ Pancreatic ductal adenocarcinoma (PDAC) is considered one of the most lethal mal
 
 This project aims to address this gap through a multi-layered transcriptomic approach:
 
-Bulk RNA-seq analysis — to identify differentially expressed genes (DEGs) at the cohort level.
-Single-cell RNA-seq analysis — to resolve cell-type-specific expression changes within the tumour microenvironment.
-Cross-dataset validation — to confirm specificity of candidate biomarkers across independent cohorts.
-Survival analysis — to assess clinical relevance of candidate biomarkers.
-Pan-cancer specificity checks — to confirm findings are specific to mPDAC rather than pan-cancer phenomena.
+1. Bulk RNA-seq analysis — to identify differentially expressed genes (DEGs) at the cohort level.
+2. Single-cell RNA-seq analysis — to resolve cell-type-specific expression changes within the tumour microenvironment.
+3. Cross-dataset validation — to confirm specificity of candidate biomarkers across independent cohorts.
+4. Survival analysis — to assess clinical relevance of candidate biomarkers.
+5. Pan-cancer specificity checks — to confirm findings are specific to mPDAC rather than pan-cancer phenomena.
