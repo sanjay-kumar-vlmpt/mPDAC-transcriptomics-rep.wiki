@@ -64,6 +64,12 @@ Heatmap — scaled expression of top 50 DEGs (25 up + 25 down) across all 182 sa
 Results:
 
 Volcano plot: Upregulated and Downregulated (PDAC and Normal)
+<img width="845" height="484" alt="image" src="https://github.com/user-attachments/assets/80d9bb43-1461-457a-ab94-161194d4bdd8" />
+
+
+
 Heatmap: Upregulated and Downregulated (PDAC and Normal)
+<img width="845" height="487" alt="image" src="https://github.com/user-attachments/assets/a1b71d43-7193-4041-9d27-897ded9dbf75" />
+
 
  
