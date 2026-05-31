@@ -65,6 +65,20 @@ Results:
 
 Volcano plot: Upregulated and Downregulated (PDAC and Normal)
 <img width="845" height="484" alt="image" src="https://github.com/user-attachments/assets/80d9bb43-1461-457a-ab94-161194d4bdd8" />
+Summary: The volcano plot provides an initial insight into the top 5 upregulated and downregulated genes.
+UPREGULATED
+1. Sucrase-isomaltase (_SI_) showing aberrant expression.
+2. Apolipoprotein (_APOC3_) causing lipid metabolism dysregulation in PDAC.
+3. Cancer-testis antigen (_CT83_), which shows tumour-specific expression.
+4. Defensin (_DEFA5_) involved in immune dysregulation.
+5. Prostate stem cell antigen (_PSCA_), which is a known PDAC marker 
+
+DOWNREGULATED
+1. _EEF1A1P24_ Translation-related pseudogene
+2. Scavenger receptor _STAB2_ 
+3. NK cell receptor _KLRF1_
+4. Histone _H3-5_ 
+5. _CCML2_
 
 
 
