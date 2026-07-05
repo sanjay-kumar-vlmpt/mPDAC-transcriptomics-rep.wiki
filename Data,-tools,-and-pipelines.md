@@ -85,5 +85,24 @@ DOWNREGULATED
 Heatmap: Upregulated and Downregulated (PDAC and Normal)
 <img width="845" height="487" alt="image" src="https://github.com/user-attachments/assets/a1b71d43-7193-4041-9d27-897ded9dbf75" />
 
+Pathway Enrichment Analysis: 
+GO Biological Process and KEGG pathway enrichment analyses were performed separately for upregulated and downregulated DEGs to distinguish biological processes gained vs lost in PDAC tumour tissue.
 
- 
+Gene Ontology
+
+<img width="3300" height="2700" alt="GO_BP_upregulated" src="https://github.com/user-attachments/assets/7db3f42d-9377-43da-8396-b2e149e08fa8" />
+
+
+<img width="3300" height="2700" alt="GO_BP_downregulated" src="https://github.com/user-attachments/assets/08bc4106-fee1-479c-8f39-171f24279fb8" />
+
+KEGG Analysis
+
+<img width="3300" height="2700" alt="KEGG_upregulated" src="https://github.com/user-attachments/assets/dbe321e5-bdda-4992-a08c-ee3d01d8793c" />
+
+<img width="3300" height="2700" alt="KEGG_downregulated" src="https://github.com/user-attachments/assets/6f9e0ffb-b792-4418-b24e-137420344827" />
+
+Survival Analysis:
+Kaplan-Meier survival analysis was performed on 178 primary tumour samples to test whether expression of candidate biomarker genes is associated with patient survival. Patients were stratified into High/Low expression groups using a median split. Statistical significance was assessed using the log-rank test
+
+<img width="2700" height="2400" alt="KM_PSCA_survival" src="https://github.com/user-attachments/assets/e108f576-37e7-48fc-a3d4-cbe9b86c2e3e" />
+
