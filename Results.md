@@ -56,7 +56,7 @@ The earlier 178-tumour analysis ranked APOC3 and DEFA5 near the top (log2FC abou
 
 *Full enrichment tables are in `results/tables/`.*
 
-**Interpretation.** Upregulated genes split into gut-like and epidermal programs, plus cell-division genes. Downregulated genes are overwhelmingly immune-associated. In bulk data this reflects lower immune-associated expression, which cannot be separated from fewer immune cells in the sample: KLRF1 correlates inversely with tumour purity (Spearman rho = -0.41, p = 1.8e-07; 150-tumour cohort). Single-cell data are needed to separate the two explanations.
+**Interpretation.** Upregulated genes split into gut-like and epidermal programs, plus cell-division genes. Downregulated genes are overwhelmingly immune-associated. In bulk data this reflects lower immune-associated expression, which cannot be separated from fewer immune cells in the sample: KLRF1 correlates inversely with tumour purity (Spearman rho = -0.41, p = 1.8e-07; 150-tumours with purity estimates). Single-cell data are needed to separate the two explanations.
 
 ### Subtype analysis (Moffitt classification)
 
