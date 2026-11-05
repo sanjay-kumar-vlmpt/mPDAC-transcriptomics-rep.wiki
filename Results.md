@@ -1,10 +1,9 @@
 **Pages:** [[Home]] · [[Data, tools, and pipelines]] · [[Results]]
 
-# Results — TCGA-PAAD (Phase 1)
+# Phase 1: TCGA-PAAD
 
 > These results compare primary PDAC with normal pancreas. They are **not metastasis-specific**: TCGA-PAAD has one metastatic sample. Metastasis-specific analysis (GSE154778) has not started.
 
-## Results
 
 ### Differential expression (150 confirmed tumours vs 4 normals)
 
@@ -47,7 +46,15 @@ The earlier 178-tumour analysis ranked APOC3 and DEFA5 near the top (log2FC abou
 | Down, KEGG | Chemokine signalling, B cell receptor signalling, NK cell cytotoxicity, cytokine-receptor interaction | 1e-10 (chemokine) |
 
 
-*Enrichment dot plots (150-tumour versions) to be added; full tables are in `results/tables/`.*
+![GO upregulated](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/GO_BP_up_confirmed150.png?raw=true)
+
+![GO downregulated](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/GO_BP_down_confirmed150.png?raw=true)
+
+![KEGG upregulated](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/KEGG_up_confirmed150.png?raw=true)
+
+![KEGG downregulated](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/KEGG_down_confirmed150.png?raw=true)
+
+*Full enrichment tables are in `results/tables/`.*
 
 **Interpretation.** Upregulated genes split into gut-like and epidermal programs, plus cell-division genes. Downregulated genes are overwhelmingly immune-associated. In bulk data this reflects lower immune-associated expression, which cannot be separated from fewer immune cells in the sample: KLRF1 correlates inversely with tumour purity (Spearman rho = -0.41, p = 1.8e-07; 178-tumour cohort). Single-cell data are needed to separate the two explanations.
 
@@ -72,7 +79,8 @@ The 8 gut-type genes were chosen by inspecting the heatmap, so this test is expl
 | Cox, PSCA (log2 counts + 1) + age | 150 | HR 1.10 per log2 unit (95% CI 1.01 to 1.19), p = 0.024 |
 | Cox, PSCA + subtype + purity + age | 149 | HR 1.08 (95% CI 0.995 to 1.176), p = 0.065 |
 
-*Kaplan-Meier plot (150-tumour version) to be added.*
+![KM PSCA](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/KM_PSCA_confirmed150.png?raw=true)
+*Kaplan-Meier curves for PSCA high vs low (median split), 150 confirmed tumours; log-rank p = 0.059.*
 
 The direction is the same in every version (higher PSCA, worse survival) and the hazard ratio is stable at about 1.08 to 1.10 per log2 unit; the p-value ranges from 0.024 to 0.065 depending on the covariates. PSCA also correlates with tumour purity (rho = 0.26). It is a candidate for independent validation, not an established prognostic marker.
 
