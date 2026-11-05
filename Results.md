@@ -56,7 +56,7 @@ The earlier 178-tumour analysis ranked APOC3 and DEFA5 near the top (log2FC abou
 
 *Full enrichment tables are in `results/tables/`.*
 
-**Interpretation.** Upregulated genes split into gut-like and epidermal programs, plus cell-division genes. Downregulated genes are overwhelmingly immune-associated. In bulk data this reflects lower immune-associated expression, which cannot be separated from fewer immune cells in the sample: KLRF1 correlates inversely with tumour purity (Spearman rho = -0.41, p = 1.8e-07; 150-tumours with purity estimates). Single-cell data are needed to separate the two explanations.
+**Interpretation.** Upregulated genes split into gut-like and epidermal programs, plus cell-division genes. Downregulated genes are overwhelmingly immune-associated. In bulk data this reflects lower immune-associated expression, which cannot be separated from fewer immune cells in the sample: KLRF1 correlates inversely with tumour purity (Spearman rho = -0.41, p = 1.8e-07; 150 tumours with purity estimates). Single-cell data are needed to separate the two explanations.
 
 ### Subtype analysis (Moffitt classification)
 
@@ -93,6 +93,31 @@ The direction is the same in every version (higher PSCA, worse survival) and the
 
 Neither gene separates survival. SI's tumour-vs-normal signal reflects being switched on in tumours rather than marking prognosis, and KLRF1 (an NK-cell gene) shows no protective effect at this sample size. Earlier 178-tumour results (SI p = 0.9, KLRF1 p = 0.5) agree.
 
+### Basal vs classical subtypes (tumour-only comparison)
+
+**Script:** `scripts/07_basal_vs_classical.R`
+
+To avoid relying on the 4 normal samples, the 150 tumours were compared with each other by Moffitt subtype (65 basal, 85 classical) using DESeq2, with classical as the reference.
+
+| Category | Count |
+|---|---|
+| Significant (padj < 0.05) | 4,659 (2,130 higher in basal, 2,529 higher in classical) |
+| High confidence (padj < 0.05 and abs(log2FC) > 1) | 815 (280 basal, 535 classical) |
+| Moffitt signature genes recovered | 36 of 49 (17 basal, 19 classical) |
+| Tumour purity, basal vs classical | Median 0.315 vs 0.340; Wilcoxon p = 0.77 |
+
+![Basal vs classical volcano plot](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/volcano_basal_vs_classical.png?raw=true)
+*Bold labels are Moffitt signature genes.*
+
+| Direction | Top GO BP terms | Strongest padj |
+|---|---|---|
+| Higher in basal | Epidermis development, keratinocyte differentiation, keratinization, intermediate filament organisation | 3.5e-21 |
+| Higher in classical | Digestion, digestive system process, xenobiotic metabolism, intestinal absorption | 6.5e-20 |
+
+**Interpretation.** Basal tumours express a squamous, keratinocyte-like program (KRT5, KRT6A, KRT14, IVL, S100A2) together with TP63 and EMT-associated genes (SNAI2, CDH2, HMGA2, SERPINE1, TGFB2). Classical tumours express a gut-like absorptive and metabolic program (FMO5, TM4SF20, ITLN1, SLC13A2). The gut and epidermal programs that were both upregulated in tumour vs normal therefore belong largely to different tumours. Purity does not differ between subtypes, so the differences are not explained by overall tumour-cell content, though stromal contributions (for example to EMT genes) cannot be excluded in bulk data.
+
+**Caveat.** Subtype labels were derived from expression in these same samples, so subtype-defining genes are expected to rank highly. The non-signature genes (for example GSDMC, IL20RB, PTGES, C16orf74) are candidates for follow-up, not findings.
+
 ---
 
 ## Cohort Correction Log
@@ -125,7 +150,8 @@ DESeq2 was rerun on 150 tumours + 4 normals. 520 of the original 535 high-confid
 ## Next Steps
 
 - [x] Rerun SI and KLRF1 survival on the 150-tumour cohort
-- [ ] Basal vs classical tumour-only DESeq2 (avoids the 4-normal limitation)
+- [x] Basal vs classical tumour-only DESeq2 (avoids the 4-normal limitation)
+- [ ] Test whether the basal/squamous and EMT programs are stronger in metastases (GSE154778)
 - [ ] Check the TCGA paper's reason for excluding 13 duct carcinomas
 - [x] Build the `scripts/` files from the analysis code
 - [ ] GSE154778: Seurat pipeline, primary vs metastatic comparison
