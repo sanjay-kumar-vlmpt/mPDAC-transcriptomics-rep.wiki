@@ -1,4 +1,5 @@
 
+
 Transcriptomic Deconstruction of Metastatic Pancreatic Ductal Adenocarcinoma - NTHRYS BIOLABS, Chennai
 
 The goal of this project is to identify novel biomarkers in metastatic pancreatic ductal adenocarcinoma (mPDAC) through integrative transcriptomic analysis of bulk and single-cell RNA-seq data from public databases.
@@ -13,3 +14,11 @@ This project aims to address this gap through a multi-layered transcriptomic app
 3. Cross-dataset validation — to confirm specificity of candidate biomarkers across independent cohorts.
 4. Survival analysis — to assess clinical relevance of candidate biomarkers.
 5. Pan-cancer specificity checks — to confirm findings are specific to mPDAC rather than pan-cancer phenomena.
+
+---
+
+**Current status (November 2026):** Phase 1 (TCGA-PAAD, primary PDAC vs normal) is complete on a corrected cohort of 150 confirmed PDAC tumours and 4 normals. Metastasis-specific analysis has not started.
+
+**Pages:** [[Data, tools, and pipelines]] · [[Results]]
+
+**Code:** [scripts/](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/tree/main/scripts)
