@@ -1,108 +1,116 @@
-Data
-Bulk RNA-Seq datasets
-1. TCGA-PAAD from TCGA via GDC Portal (Completed until DEG analysis and visualization) (May 2026)
-2. GSE71729 from NCBI GEO (June 2026)
-3. GSE21501 from NCBI GEO (June 2026)
+**Pages:** [[Home]] · [[Data, tools, and pipelines]] · [[Results]]
 
-Single-cell RNA-SEQ, and Cross-cancer specificity datasets are yet to be decided (June 2026)
+# Data, tools, and pipelines
 
-After DEG analysis of all datasets, the following will be performed:
-* Pathway enrichment analysis — GO and KEGG (clusterProfiler)
-* Survival analysis — Kaplan-Meier on TCGA clinical data
-* Download and process GEO validation datasets (GSE71729, GSE21501)
-* Validate top biomarker candidates in independent cohorts
-* Download and process single-cell datasets (GSE154778)
-* Single-cell clustering and cell type annotation (Seurat)
-* Bulk-single-cell integration for cell-type-resolved biomarker analysis
-* Pan-cancer specificity checks (TCGA Pan-Cancer Atlas)
-* Normal tissue expression validation (GTEx) 
+## Dataset Strategy
 
-Tools
-Operating System: Windows 11
-R version 4.5.2
-RStudio Latest
-Key packages: TCGAbiolinks, DESeq2, Seurat, ggplot2, clusterProfiler, pheatmap, org.Hs.eg.db
-Data storage: Local — /mPDAC_Project/
-Version control: GitHub
+| Dataset | Type | Purpose | Status |
+|---|---|---|---|
+| TCGA-PAAD | Bulk RNA-seq | Discovery, survival, subtype analysis | Complete (this wiki) |
+| GSE154778 | scRNA-seq, primary and metastatic PDAC | Core mPDAC comparison | Planned, next priority |
+| GSE71729 | Bulk, PDAC | Independent validation of tumour-vs-normal findings | Planned |
+| GSE21501 | Bulk, PDAC | Independent survival validation | Planned |
+| GSE155698, GSE212966 | scRNA-seq | Additional tumour microenvironment context | Planned |
+| TCGA Pan-Cancer, GTEx | Bulk | Cross-cancer and normal-tissue specificity | Planned |
 
-Pipeline
+> **TCGA-PAAD and metastasis.** The dataset has 183 samples, of which 178 are labelled primary tumour, 4 solid tissue normal and 1 metastatic. Most tumours are Stage IIA or IIB, with only 3 Stage IV. It cannot answer metastasis-specific questions.
 
-Data Retrieval
-Tool: TCGAbiolinks R package
-TCGA-PAAD RNA-seq data was retrieved directly from the GDC portal using TCGAbiolinks. Data was downloaded as STAR-generated raw counts aligned to the GRCh38 reference genome. Upstream processing (quality control, trimming, alignment, and quantification) was performed by the TCGA consortium.
+## Computational Environment
 
-Output: data/processed/tcga_paad_raw.rds — SummarizedExperiment object contained 60,660 genes × 183 samples with 133 clinical variables per patient.
+| Component | Details |
+|---|---|
+| OS | Windows 11 |
+| R | 4.5.2 (RStudio) |
+| Key packages | TCGAbiolinks, SummarizedExperiment, DESeq2, org.Hs.eg.db, clusterProfiler, enrichplot, ggplot2, ggrepel, pheatmap, survival, survminer |
+| Version control | GitHub |
 
-Quality Control & Filtering
-Three filtering steps were applied:
-Sample filtering
-1. Removed the 1 metastatic sample, retaining 178 primary tumours and 4 solid tissue normal samples.
-2. Genes with fewer than 10 counts in fewer than 10 samples were removed to eliminate noise.
-3. Genes without a recognised HGNC symbol were removed during annotation.
+## Analysis Pipeline
 
-Output: data/processed/tcga_paad_counts_annotated.rds
+### 4.1 Data retrieval
 
-Gene Annotation
-Tool: org.Hs.eg.db, AnnotationDbi
-Ensembl gene IDs (e.g. ENSG00000000003.15) were converted to HGNC gene symbols (e.g. TSPAN6) for biological interpretability. Version suffixes were removed before mapping.
+**Script:** `scripts/01_download_tcga.R`
 
-Differential Gene Expression Analysis
-Tool: DESeq2
-DESeq2 was used to identify differentially expressed genes between primary tumour and normal pancreatic tissue. The negative binomial model was applied with Wald testing.
+TCGA-PAAD gene-level counts (STAR - Counts workflow, GRCh38) were retrieved from the GDC portal with TCGAbiolinks. Alignment and quantification were performed upstream by the GDC.
 
-Significance thresholds:
+Upstream alignment (STAR) and gene-level quantification were performed by the GDC mRNA analysis pipeline, not in this project.
 
-Adjusted p-value (Benjamini-Hochberg) < 0.05
-|log2 Fold Change| > 1 (minimum 2-fold change)
+```r
+query <- GDCquery(project = "TCGA-PAAD",
+                  data.category = "Transcriptome Profiling",
+                  data.type = "Gene Expression Quantification",
+                  workflow.type = "STAR - Counts")
+GDCdownload(query, directory = "data/raw/TCGA-PAAD")
+tcga_data <- GDCprepare(query, directory = "data/raw/TCGA-PAAD")
+```
 
-Visualisation
-Tools: ggplot2, ggrepel, pheatmap
-Two figures were generated:
-Volcano plot — all 20,829 genes plotted by log2FC vs -log10(padj), with significant DEGs highlighted and top genes labelled.
-Heatmap — scaled expression of top 50 DEGs (25 up + 25 down) across all 182 samples, with hierarchical clustering of both genes and patients.
+**Output:** a SummarizedExperiment with 60,660 genes x 183 samples and 133 clinical variables. Raw counts come from the `unstranded` assay.
 
-Results:
+### 4.2 Sample and gene filtering
 
-Volcano plot: Upregulated and Downregulated (PDAC and Normal)
-<img width="845" height="484" alt="image" src="https://github.com/user-attachments/assets/80d9bb43-1461-457a-ab94-161194d4bdd8" />
-Summary: The volcano plot provides an initial insight into the top 5 upregulated and downregulated genes.
-UPREGULATED
-1. Sucrase-isomaltase (_SI_) showing aberrant expression.
-2. Apolipoprotein (_APOC3_) causing lipid metabolism dysregulation in PDAC.
-3. Cancer-testis antigen (_CT83_), which shows tumour-specific expression.
-4. Defensin (_DEFA5_) involved in immune dysregulation.
-5. Prostate stem cell antigen (_PSCA_), which is a known PDAC marker 
+**Script:** `scripts/02_preprocess.R`
 
-DOWNREGULATED
-1. _EEF1A1P24_ Translation-related pseudogene
-2. Scavenger receptor _STAB2_ 
-3. NK cell receptor _KLRF1_
-4. Histone _H3-5_ 
-5. _CCML2_
+1. **Sample type.** The one metastatic sample was removed, leaving 178 primary tumours and 4 normals.
+2. **Low-count genes.** Genes with at least 10 counts in at least 10 samples were kept (60,660 to 26,667).
+3. **Annotation.** Ensembl IDs (version suffix removed) were mapped to HGNC symbols with `org.Hs.eg.db`; genes without a symbol were dropped (26,667 to 20,829). 24 duplicate symbols were renamed by DESeq2.
+4. **Confirmed PDAC cohort.** `sample_type` does not separate PDAC from other pancreatic tumours. Tumours were therefore restricted to those carrying the TCGA paper's histology annotation (`paper_Histological.type.by.DCC`), giving **150 tumours**. The final analysis cohort is **150 tumours + 4 normals**. See the cohort correction log on the [[Results]] page.
 
+```r
+keep_genes <- rowSums(count_matrix_filtered >= 10) >= 10
+confirmed  <- is_tumor & !is.na(clinical_filtered$paper_Histological.type.by.DCC)
+keep       <- confirmed | is_normal
+```
 
+The gene filter was applied before the cohort correction and was not repeated.
 
-Heatmap: Upregulated and Downregulated (PDAC and Normal)
-<img width="845" height="487" alt="image" src="https://github.com/user-attachments/assets/a1b71d43-7193-4041-9d27-897ded9dbf75" />
+### 4.3 Differential expression
 
-Pathway Enrichment Analysis: 
-GO Biological Process and KEGG pathway enrichment analyses were performed separately for upregulated and downregulated DEGs to distinguish biological processes gained vs lost in PDAC tumour tissue.
+**Script:** `scripts/03_deseq2_confirmed150.R`
 
-Gene Ontology
+DESeq2 (negative binomial model, Wald test) compared tumour with normal, with Normal as the reference level. Significance: padj < 0.05 (Benjamini-Hochberg); the high-confidence set also requires abs(log2FC) > 1.
 
-<img width="3300" height="2700" alt="GO_BP_upregulated" src="https://github.com/user-attachments/assets/7db3f42d-9377-43da-8396-b2e149e08fa8" />
+```r
+dds2 <- DESeqDataSetFromMatrix(countData = counts_conf, colData = info_conf,
+                               design = ~ condition)
+dds2 <- DESeq(dds2)
+res2 <- results(dds2, contrast = c("condition", "Tumor", "Normal"), alpha = 0.05)
+```
 
+### 4.4 Visualisation
 
-<img width="3300" height="2700" alt="GO_BP_downregulated" src="https://github.com/user-attachments/assets/08bc4106-fee1-479c-8f39-171f24279fb8" />
+**Script:** `scripts/03_deseq2_confirmed150.R`
 
-KEGG Analysis
+The volcano plot uses ggplot2 with ggrepel labels. The heatmap shows the top 25 up and 25 down genes by padj, using variance-stabilised values (`vst()`), scaled per gene, with Condition and Moffitt subtype annotation bars.
 
-<img width="3300" height="2700" alt="KEGG_upregulated" src="https://github.com/user-attachments/assets/dbe321e5-bdda-4992-a08c-ee3d01d8793c" />
+### 4.5 Pathway enrichment
 
-<img width="3300" height="2700" alt="KEGG_downregulated" src="https://github.com/user-attachments/assets/6f9e0ffb-b792-4418-b24e-137420344827" />
+**Script:** `scripts/04_enrichment.R`
 
-Survival Analysis:
-Kaplan-Meier survival analysis was performed on 178 primary tumour samples to test whether expression of candidate biomarker genes is associated with patient survival. Patients were stratified into High/Low expression groups using a median split. Statistical significance was assessed using the log-rank test
+Up- and downregulated genes were analysed separately with `enrichGO()` (Biological Process) and `enrichKEGG()` (human), using Benjamini-Hochberg adjustment. Gene symbols were converted to Entrez IDs with `bitr()`. The default gene background was used.
 
-<img width="2700" height="2400" alt="KM_PSCA_survival" src="https://github.com/user-attachments/assets/e108f576-37e7-48fc-a3d4-cbe9b86c2e3e" />
+### 4.6 Survival and subtype analysis
 
+**Script:** `scripts/05_subtype_purity.R` and `scripts/06_survival.R`
+
+Overall survival used days to death for deceased patients and days to last follow-up for the rest. Methods: Kaplan-Meier curves with the log-rank test, and Cox proportional hazards models. Subtype association used Fisher's exact test, and group comparisons used the Wilcoxon rank-sum test. Subtype labels are the TCGA paper's Moffitt classification (basal-like, classical).
+
+---
+
+## Repository structure
+
+All code is in the main repository:
+
+```
+scripts/
+  00_install_packages.R      one-time package installation
+  01_download_tcga.R         TCGA-PAAD download
+  02_preprocess.R            sample + low-count filtering, gene annotation
+  03_deseq2_confirmed150.R   cohort, DESeq2, volcano plot, heatmap
+  04_enrichment.R            GO BP and KEGG
+  05_subtype_purity.R        Moffitt subtype and purity checks
+  06_survival.R              Kaplan-Meier, log-rank, Cox
+results/tables/              DESeq2, DEG and enrichment tables (_confirmed150)
+results/figures/             figures
+legacy/                      original 178-tumour script (superseded)
+```
+
+`data/` is not tracked; scripts 01 and 02 regenerate it.
