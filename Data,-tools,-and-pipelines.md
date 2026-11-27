@@ -26,7 +26,11 @@
 
 ## Analysis Pipeline
 
-### 4.1 Data retrieval
+Each step names the script that runs it (steps 7–11 match script numbers 07–11).
+
+### Phase 1: TCGA-PAAD
+
+#### 1. Data retrieval
 
 **Script:** `scripts/01_download_tcga.R`
 
@@ -45,7 +49,7 @@ tcga_data <- GDCprepare(query, directory = "data/raw/TCGA-PAAD")
 
 **Output:** a SummarizedExperiment with 60,660 genes x 183 samples and 133 clinical variables. Raw counts come from the `unstranded` assay.
 
-### 4.2 Sample and gene filtering
+#### 2. Sample and gene filtering
 
 **Script:** `scripts/02_preprocess.R`
 
@@ -62,7 +66,7 @@ keep       <- confirmed | is_normal
 
 The gene filter was applied before the cohort correction and was not repeated.
 
-### 4.3 Differential expression
+#### 3. Differential expression
 
 **Script:** `scripts/03_deseq2_confirmed150.R`
 
@@ -75,51 +79,53 @@ dds2 <- DESeq(dds2)
 res2 <- results(dds2, contrast = c("condition", "Tumor", "Normal"), alpha = 0.05)
 ```
 
-### 4.4 Visualisation
+#### 4. Visualisation
 
 **Script:** `scripts/03_deseq2_confirmed150.R`
 
 The volcano plot uses ggplot2 with ggrepel labels. The heatmap shows the top 25 up and 25 down genes by padj, using variance-stabilised values (`vst()`), scaled per gene, with Condition and Moffitt subtype annotation bars.
 
-### 4.5 Pathway enrichment
+#### 5. Pathway enrichment
 
 **Script:** `scripts/04_enrichment.R`
 
 Up- and downregulated genes were analysed separately with `enrichGO()` (Biological Process) and `enrichKEGG()` (human), using Benjamini-Hochberg adjustment. Gene symbols were converted to Entrez IDs with `bitr()`. The default gene background was used.
 
-### 4.6 Survival and subtype analysis
+#### 6. Survival and subtype analysis
 
 **Script:** `scripts/05_subtype_purity.R` and `scripts/06_survival.R`
 
 Overall survival used days to death for deceased patients and days to last follow-up for the rest. Methods: Kaplan-Meier curves with the log-rank test, and Cox proportional hazards models. Subtype association used Fisher's exact test, and group comparisons used the Wilcoxon rank-sum test. Subtype labels are the TCGA paper's Moffitt classification (basal-like, classical).
 
-### 4.7 Basal vs classical (tumour-only)
+#### 7. Basal vs classical (tumour-only)
 
 **Script:** `scripts/07_basal_vs_classical.R`
 
 The 150 tumours were compared by Moffitt subtype (65 basal, 85 classical) with DESeq2 (`design = ~ subtype`, classical as reference), using raw counts from the confirmed cohort and no normal samples. High-confidence genes: padj < 0.05 and |log2FC| > 1. Tumour purity (ABSOLUTE) was compared between subtypes with the Wilcoxon test. Overlap with the 49-gene Moffitt signature was counted (circularity check), and GO Biological Process enrichment was run separately on genes higher in each subtype.
 
 
-### 4.8 GSE71729 setup and validation
+### Phase 2: GSE71729
+
+#### 8. GSE71729 setup and validation
 
 **Script:** `scripts/08_gse71729_setup_validation.R`
 
 The series matrix was downloaded with `GEOquery::getGEO()`. Sample information came from the parsed channel-2 columns (channel 1 is a common reference RNA not used in the values). Primary tumours (145) were compared with normal pancreas (46) using limma (`lmFit`, `eBayes`, `topTable`) after removing genes at or below 1 in more than half the normal samples. Gene symbols were updated with `limma::alias2SymbolTable()`. Replication of TCGA genes required padj < 0.05 in the same direction; fold-change agreement used Spearman correlation. Subtype enrichment in metastases used Fisher's exact test.
 
-### 4.9 PSCA follow-up and control panel
+#### 9. PSCA follow-up and control panel
 
 **Script:** `scripts/09_psca_and_control_panel.R`
 
 Survival used months to death or last follow-up (125 primaries with data), with Kaplan-Meier, log-rank and Cox models (PSCA continuous on the log2 scale; subtype as covariate). PSCA was compared between subtypes with the Wilcoxon test. A limma basal vs classical comparison of GEO primaries was added. The positive-control panel required five filters across TCGA and GSE71729 (see Results).
 
-### 4.10 Basal-classical score and metastases
+#### 10. Basal-classical score and metastases
 
 **Script:** `scripts/10_subtype_score_metastasis.R`
 
 Each Moffitt signature gene's direction was taken from the TCGA and GEO basal vs classical results (kept only where both agreed). Genes were z-scored across all non-cell-line samples; score = mean basal z minus mean classical z. Scores were compared between metastases and primaries (Wilcoxon), with normal organ samples used as the background for each metastatic site.
 
 
-### 4.11 Liver metastasis genes
+#### 11. Liver metastasis genes
 
 **Script:** `scripts/11_liver_metastasis_genes.R`
 
