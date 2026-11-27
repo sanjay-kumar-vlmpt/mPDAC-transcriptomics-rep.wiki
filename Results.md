@@ -2,7 +2,7 @@
 
 # Phase 1: TCGA-PAAD
 
-> These results compare primary PDAC with normal pancreas. They are **not metastasis-specific**: TCGA-PAAD has one metastatic sample. Metastasis-specific analysis (GSE154778) has not started.
+> Phase 1 compares primary PDAC with normal pancreas and is **not metastasis-specific** (TCGA-PAAD has one metastatic sample). Phase 2 adds validation and a first metastasis comparison in GSE71729.
 
 
 ### Differential expression (150 confirmed tumours vs 4 normals)
@@ -120,6 +120,100 @@ To avoid relying on the 4 normal samples, the 150 tumours were compared with eac
 
 ---
 
+# Phase 2: Validation and metastasis in GSE71729
+
+> GSE71729 (Moffitt et al. 2015) is an Agilent two-colour microarray dataset: 145 primary tumours, 46 normal pancreas, 61 metastases (25 liver), 88 normal tissues from other organs and 17 cell lines. Values are log2 single-channel intensities, already collapsed to genes and quantile normalised, so limma (not DESeq2) was used. Gene symbols from ~2013 were updated to current names before comparing with TCGA.
+
+### Validation of tumour vs normal
+
+**Script:** `scripts/08_gse71729_setup_validation.R`
+
+| Measure | Result |
+|---|---|
+| limma, 145 tumours vs 46 normals (padj < 0.05, abs(logFC) > 1) | 285 up, 175 down |
+| TCGA upregulated genes replicated (significant, same direction) | 343 of 531 measured (65%) |
+| TCGA downregulated genes replicated | 71 of 324 measured (22%) |
+| Fold-change agreement (Spearman) | rho = 0.40, p < 2.2e-16 |
+
+| Gene | TCGA | GSE71729 | Verdict |
+|---|---|---|---|
+| PSCA | log2FC 6.8 | logFC 1.77, padj 1.3e-10 | Replicates |
+| AGR2, TFF2 | Up | logFC 2.4-2.5, padj ≤ 3e-07 | Replicate |
+| CT83 | Up (on/off) | logFC 0.87, padj 1.6e-04 | Same direction, modest |
+| SI | Up 22.8 (zero-count artefact) | logFC 0.05, not significant | Does not replicate |
+| KLRF1 | Down | logFC -0.05, not significant | Does not replicate |
+
+**Interpretation.** The upregulated tumour programs are robust across cohorts and technologies. The downregulated, mainly immune, genes largely do not replicate, supporting the Phase 1 concern that they reflected tissue composition of the 4 TCGA normals rather than tumour biology.
+
+### PSCA: tumour marker, not prognostic
+
+**Script:** `scripts/09_psca_and_control_panel.R`
+
+Verdict rules were set before testing (replicates = HR > 1 with p < 0.05).
+
+| Analysis (125 patients, 84 deaths) | Result |
+|---|---|
+| Median split, log-rank | p = 0.28 |
+| Cox, PSCA per doubling | HR 1.08 (95% CI 0.94-1.24), p = 0.29 |
+| Cox, adjusted for subtype | PSCA HR 1.03, p = 0.71 |
+| PSCA basal vs classical | Higher in basal: TCGA p = 0.005, GEO p = 0.07 |
+
+![KM PSCA GSE71729](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/KM_PSCA_GSE71729.png?raw=true)
+
+**Interpretation.** Inconclusive by the pre-set rules: same direction as TCGA, similar effect size, not significant, and largely explained by subtype. PSCA is reproducibly higher in PDAC than in normal pancreas but is not a useful prognostic marker, and it is basal-leaning.
+
+### Basal subtype predicts worse survival
+
+| Analysis | Result |
+|---|---|
+| Log-rank, basal (36) vs classical (89) | p = 0.005 |
+| Cox, basal vs classical (with PSCA) | HR 1.86 (95% CI 1.14-3.03), p = 0.012 |
+
+In TCGA this was a trend (p = 0.08). Across both cohorts, subtype is the strongest prognostic signal tested.
+
+### Positive-control gene panel
+
+To check future datasets, genes were selected that are (1) up in tumours in TCGA (log2FC > 2, padj < 0.05), (2) up in GSE71729 (logFC > 1, padj < 0.05), (3) subtype-neutral in TCGA and (4) in GSE71729 (abs(log2FC) < 0.5 basal vs classical), and (5) well expressed (baseMean ≥ 100).
+
+| Filter step | Genes |
+|---|---|
+| Up in both datasets | 78 |
+| + subtype-neutral in TCGA | 24 |
+| + well expressed | 23 |
+| + subtype-neutral in GSE71729 | **20** |
+
+Panel (top 10 by GEO fold change): TMPRSS4, S100P, B3GNT3, STYK1, TSPAN1, PTK6, FXYD3, GALNT5, PHLDA2, ABHD17C. Full list: `results/tables/positive_control_panel.csv`. PSCA correctly fails the neutrality filters.
+
+Most tumour-up genes (54 of 78) are subtype-linked, so much of "tumour vs normal" reflects one subtype's program. Because normal pancreas is largely acinar, some panel genes may be ductal-identity genes rather than cancer-specific; they are controls, not PDAC markers.
+
+### Basal-classical score and metastases
+
+**Script:** `scripts/10_subtype_score_metastasis.R`
+
+A portable score was built from the Moffitt signature: mean z-score of basal genes minus mean z-score of classical genes. All 49 genes pointed the same direction in TCGA and GSE71729 (25 basal, 24 classical); 23 + 23 were usable (ANXA8L1, CTSV and PRR15L carry old names in GEO). The score separates labelled subtypes (basal 0.81 vs classical -0.42, p < 2.2e-16; expected, as labels came from this dataset).
+
+![Score by organ](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/GSE71729_score_by_organ.png?raw=true)
+
+Normal tissues score near 0 (liver -0.12 to vessel 0.46), because they express neither program; tissue mixed into a metastasis therefore pulls the score towards 0.
+
+| Comparison | Median score | p |
+|---|---|---|
+| Primaries (145) | -0.19 | |
+| All metastases (61) | 0.10 | 0.015 |
+| Liver metastases (25) | 0.28 | 0.010 |
+| Normal liver (background) | -0.12 | |
+| Lung metastases (8) | -0.45 | too few to test |
+
+![Primaries vs metastases](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/GSE71729_score_primary_vs_met.png?raw=true)
+
+By subtype labels, basal makes up 29% of primaries and 52% of metastases (Fisher OR 2.7, 95% CI 1.4-5.3, p = 0.002).
+
+**Interpretation.** Metastases, especially liver metastases, lean more basal than primary tumours. For liver this cannot be explained by organ background, which pushes the other way. The shift is modest and the groups overlap. The label-based and score-based results use the same samples and genes, so they are one finding measured two ways, not independent confirmation.
+
+**Caveats.** Sample titles do not identify patients, so metastases may share patients (p-values may be optimistic); metastases likely represent later-stage disease than resected primaries; bulk tissue cannot show which cells carry the program.
+
+---
+
 ## Cohort Correction Log
 
 The first analysis used all 178 tumours labelled "Primary Tumor". `sample_type` does not distinguish PDAC from other pancreatic tumour types, and this affected the results.
@@ -155,7 +249,9 @@ DESeq2 was rerun on 150 tumours + 4 normals. 520 of the original 535 high-confid
 - [ ] Check the TCGA paper's reason for excluding 13 duct carcinomas
 - [x] Build the `scripts/` files from the analysis code
 - [ ] GSE154778: Seurat pipeline, primary vs metastatic comparison
-- [ ] Bulk validation: GSE71729, GSE21501
+- [x] Bulk validation in GSE71729 (Phase 2)
+- [ ] Liver metastasis genes beyond subtype and liver background (GSE71729)
+- [ ] Survival validation in GSE21501
 - [ ] Pan-cancer and GTEx specificity checks
 
 ---
@@ -170,4 +266,4 @@ DESeq2 was rerun on 150 tumours + 4 normals. 520 of the original 535 high-confid
 
 ---
 
-*Wiki last updated: November 2026. Analysis ongoing.*
+*Wiki last updated: 27 November 2026. Analysis ongoing.*
