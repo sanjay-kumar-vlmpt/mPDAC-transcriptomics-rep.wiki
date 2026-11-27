@@ -212,6 +212,28 @@ By subtype labels, basal makes up 29% of primaries and 52% of metastases (Fisher
 
 **Caveats.** Sample titles do not identify patients, so metastases may share patients (p-values may be optimistic); metastases likely represent later-stage disease than resected primaries; bulk tissue cannot show which cells carry the program.
 
+### Liver metastasis genes beyond subtype and tissue background
+
+**Script:** `scripts/11_liver_metastasis_genes.R`
+
+A bulk metastasis sample is a mixture of cancer cells and the host organ, and a mixture cannot exceed both of its ingredients. Liver metastases (25) were compared with primaries (145) using limma adjusted for the basal-classical score and a tumour-content score (mean z of 17 control-panel genes; liver metastases had higher tumour content, 0.44 vs 0.19, p = 0.025). Genes were kept only if they also differed in the same direction from normal liver (27), and down genes were removed if they were normal-pancreas tissue genes (primaries contain pancreas).
+
+| Stage | Up | Down |
+|---|---|---|
+| Naive (no adjustment) | 445 | 608 |
+| Adjusted for subtype + tumour content | 465 | 534 |
+| Beyond liver background | 32 | 87 |
+| Also excluding pancreas tissue genes | **32** | **78** |
+
+About 90% of naive "metastasis genes" were explained by liver tissue in the samples. Nine pancreas tissue genes were removed (ABCC8, CTRC, DPT, SLC4A4, GSTA2, GSTA5 automatically; islet genes CPE, PPY, PPY2 by hand, because islets persist inside tumours and escape the automatic filter).
+
+| Direction | Genes / GO | Interpretation |
+|---|---|---|
+| Lower in liver metastases | HLA-DRA, HLA-DPA1/DPB1, HLA-DRB1, CD74, CXCL9, TRIM22, VCAM1; GO: MHC class II antigen presentation (9/72, padj 9e-16) | Less antigen presentation and interferon-driven T-cell recruitment signal: liver metastases may be immunologically colder than primaries |
+| Higher in liver metastases | HK2, VEGFA, NDRG1, SLC5A3, SLC45A4; GO: response to hypoxia (padj 0.11, not significant) | Hint of a low-oxygen, glycolytic program; may be an artefact of autopsy sampling (post-mortem ischaemia) |
+
+**Caveats.** Bulk data cannot show which cells change (for example, fewer antigen-presenting immune cells vs cancer cells switching MHC class II off). Metastases were likely sampled at autopsy, and patient structure is unknown. Beyond the basal shift, no strong cancer-cell-intrinsic program emerged. Single-cell data (GSE154778) is needed to resolve the cell of origin.
+
 ---
 
 ## Cohort Correction Log
@@ -221,7 +243,8 @@ The first analysis used all 178 tumours labelled "Primary Tumor". `sample_type` 
 - 28 of the 178 tumours had no annotation in the TCGA paper's curated set of 150 PDAC samples.
 - Those tumours had very low PSCA (median 24 counts vs 3,683 in the rest). 24 of the 29 dropped patients sat in the "Low PSCA" group, and they survived better (12 of 29 died).
 - This produced a PSCA log-rank p of 0.0025 in the 178-tumour analysis. It was not reproduced in the confirmed cohort (p = 0.06).
-- The excluded group included 6 neuroendocrine carcinomas and 13 samples labelled infiltrating duct carcinoma. The reason the paper excluded the duct carcinomas has not been checked.
+- The 28 excluded tumours were 12 infiltrating duct carcinomas, 6 neuroendocrine carcinomas, 5 adenocarcinomas NOS, 2 mucinous adenocarcinomas, 1 basaloid squamous cell carcinoma, 1 undifferentiated carcinoma and 1 adenoma (earlier versions of this wiki said 13 duct carcinomas; the correct number is 12).
+- The TCGA paper states that 9 samples with < 1% neoplastic cellularity on central pathology review were held out, but does not list them. In our data, the 12 excluded duct carcinomas have lower tumour content than the 150 (control-panel score median -0.44 vs 0.34, Wilcoxon p = 0.0002), with no duplicate patients. Two to four look tumour-poor (for example TCGA-IB-AAUV: low KRT19, high COL1A1, i.e. stroma-rich), and several are rich in acinar (normal pancreas) signal (PRSS1). Others look like ordinary tumours, so the reason for their exclusion cannot be determined from the data. Neuroendocrine tumours scored as low as normal tissue on the panel, as expected for non-ductal tumours.
 
 DESeq2 was rerun on 150 tumours + 4 normals. 520 of the original 535 high-confidence genes remained, all in the same direction. The first-analysis files are kept for transparency; confirmed-cohort files carry the suffix `_confirmed150`.
 
@@ -235,7 +258,7 @@ DESeq2 was rerun on 150 tumours + 4 normals. 520 of the original 535 high-confid
 - **Tumour composition.** Bulk data mix tumour, immune and stromal cells; immune-gene results are confounded with purity.
 - **Subtype circularity.** Subtype labels come from expression in the same samples.
 - **Multiple analyses of PSCA.** All versions are reported; the nominally significant one should not be quoted alone.
-- **Cohort definition.** The 150-sample filter follows the TCGA paper's curation; the exclusion of 13 duct carcinomas is unverified.
+- **Cohort definition.** The 150-sample filter follows the TCGA paper's curation. The 12 excluded duct carcinomas are on average tumour-poorer, consistent with the paper's low-cellularity exclusions, but the reason for each individual sample is not published.
 - **Not yet done:** proportional-hazards checks for the Cox models, a background gene set of expressed genes for enrichment.
 - **No independent validation yet.**
 
@@ -246,11 +269,12 @@ DESeq2 was rerun on 150 tumours + 4 normals. 520 of the original 535 high-confid
 - [x] Rerun SI and KLRF1 survival on the 150-tumour cohort
 - [x] Basal vs classical tumour-only DESeq2 (avoids the 4-normal limitation)
 - [ ] Test whether the basal/squamous and EMT programs are stronger in metastases (GSE154778)
-- [ ] Check the TCGA paper's reason for excluding 13 duct carcinomas
+- [x] Check the TCGA paper's reason for excluding the duct carcinomas (12, partly explained by low tumour content)
 - [x] Build the `scripts/` files from the analysis code
 - [ ] GSE154778: Seurat pipeline, primary vs metastatic comparison
 - [x] Bulk validation in GSE71729 (Phase 2)
-- [ ] Liver metastasis genes beyond subtype and liver background (GSE71729)
+- [x] Liver metastasis genes beyond subtype and liver background (GSE71729)
+- [ ] Single-cell: which cells lose antigen presentation in liver metastases; is the hypoxia program present in cancer cells? (GSE154778)
 - [ ] Survival validation in GSE21501
 - [ ] Pan-cancer and GTEx specificity checks
 
