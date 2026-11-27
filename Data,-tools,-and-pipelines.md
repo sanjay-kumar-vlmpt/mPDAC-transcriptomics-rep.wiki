@@ -8,7 +8,7 @@
 |---|---|---|---|
 | TCGA-PAAD | Bulk RNA-seq | Discovery, survival, subtype analysis | Complete (this wiki) |
 | GSE154778 | scRNA-seq, primary and metastatic PDAC | Core mPDAC comparison | Planned, next priority |
-| GSE71729 | Microarray (Agilent), primary, metastatic and normal tissues | Validation; subtype score; first metastasis comparison | In progress (Phase 2) |
+| GSE71729 | Bulk, PDAC | Independent validation of tumour-vs-normal findings | Planned |
 | GSE21501 | Bulk, PDAC | Independent survival validation | Planned |
 | GSE155698, GSE212966 | scRNA-seq | Additional tumour microenvironment context | Planned |
 | TCGA Pan-Cancer, GTEx | Bulk | Cross-cancer and normal-tissue specificity | Planned |
@@ -21,7 +21,7 @@
 |---|---|
 | OS | Windows 11 |
 | R | 4.5.2 (RStudio) |
-| Key packages | TCGAbiolinks, SummarizedExperiment, DESeq2, org.Hs.eg.db, clusterProfiler, enrichplot, ggplot2, ggrepel, pheatmap, survival, survminer, GEOquery, limma |
+| Key packages | TCGAbiolinks, SummarizedExperiment, DESeq2, org.Hs.eg.db, clusterProfiler, enrichplot, ggplot2, ggrepel, pheatmap, survival, survminer |
 | Version control | GitHub |
 
 ## Analysis Pipeline
@@ -99,25 +99,6 @@ Overall survival used days to death for deceased patients and days to last follo
 
 The 150 tumours were compared by Moffitt subtype (65 basal, 85 classical) with DESeq2 (`design = ~ subtype`, classical as reference), using raw counts from the confirmed cohort and no normal samples. High-confidence genes: padj < 0.05 and |log2FC| > 1. Tumour purity (ABSOLUTE) was compared between subtypes with the Wilcoxon test. Overlap with the 49-gene Moffitt signature was counted (circularity check), and GO Biological Process enrichment was run separately on genes higher in each subtype.
 
-
-### 4.8 GSE71729 setup and validation
-
-**Script:** `scripts/08_gse71729_setup_validation.R`
-
-The series matrix was downloaded with `GEOquery::getGEO()`. Sample information came from the parsed channel-2 columns (channel 1 is a common reference RNA not used in the values). Primary tumours (145) were compared with normal pancreas (46) using limma (`lmFit`, `eBayes`, `topTable`) after removing genes at or below 1 in more than half the normal samples. Gene symbols were updated with `limma::alias2SymbolTable()`. Replication of TCGA genes required padj < 0.05 in the same direction; fold-change agreement used Spearman correlation. Subtype enrichment in metastases used Fisher's exact test.
-
-### 4.9 PSCA follow-up and control panel
-
-**Script:** `scripts/09_psca_and_control_panel.R`
-
-Survival used months to death or last follow-up (125 primaries with data), with Kaplan-Meier, log-rank and Cox models (PSCA continuous on the log2 scale; subtype as covariate). PSCA was compared between subtypes with the Wilcoxon test. A limma basal vs classical comparison of GEO primaries was added. The positive-control panel required five filters across TCGA and GSE71729 (see Results).
-
-### 4.10 Basal-classical score and metastases
-
-**Script:** `scripts/10_subtype_score_metastasis.R`
-
-Each Moffitt signature gene's direction was taken from the TCGA and GEO basal vs classical results (kept only where both agreed). Genes were z-scored across all non-cell-line samples; score = mean basal z minus mean classical z. Scores were compared between metastases and primaries (Wilcoxon), with normal organ samples used as the background for each metastatic site.
-
 ---
 
 ## Repository structure
@@ -134,9 +115,6 @@ scripts/
   05_subtype_purity.R        Moffitt subtype and purity checks
   06_survival.R              Kaplan-Meier, log-rank, Cox
   07_basal_vs_classical.R    tumour-only subtype comparison, GO, volcano
-  08_gse71729_setup_validation.R  GEO download, limma tumour vs normal, TCGA replication
-  09_psca_and_control_panel.R     PSCA survival/subtype, GEO basal vs classical, control panel
-  10_subtype_score_metastasis.R   basal-classical score, organ background, metastases vs primaries
 results/tables/              DESeq2, DEG and enrichment tables (_confirmed150)
 results/figures/             figures
 legacy/                      original 178-tumour script (superseded)
