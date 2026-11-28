@@ -9,7 +9,7 @@
 | TCGA-PAAD | Bulk RNA-seq | Discovery, survival, subtype analysis | Complete (this wiki) |
 | GSE154778 | scRNA-seq, primary and metastatic PDAC | Core mPDAC comparison | Planned, next priority |
 | GSE71729 | Microarray (Agilent), primary, metastatic and normal tissues | Validation; subtype score; first metastasis comparison | In progress (Phase 2) |
-| GSE21501 | Bulk, PDAC | Independent survival validation | Planned |
+| GSE21501 | Microarray (Agilent 4x44K), resected primary PDAC | Planned survival validation | Not independent: 89/102 survival patients overlap GSE71729 |
 | GSE155698, GSE212966 | scRNA-seq | Additional tumour microenvironment context | Planned |
 | TCGA Pan-Cancer, GTEx | Bulk | Cross-cancer and normal-tissue specificity | Planned |
 
@@ -26,7 +26,7 @@
 
 ## Analysis Pipeline
 
-Each step names the script that runs it (steps 7–11 match script numbers 07–11).
+Each step names the script that runs it (steps 7–12 match script numbers 07–12).
 
 ### Phase 1: TCGA-PAAD
 
@@ -104,7 +104,7 @@ Overall survival used days to death for deceased patients and days to last follo
 The 150 tumours were compared by Moffitt subtype (65 basal, 85 classical) with DESeq2 (`design = ~ subtype`, classical as reference), using raw counts from the confirmed cohort and no normal samples. High-confidence genes: padj < 0.05 and |log2FC| > 1. Tumour purity (ABSOLUTE) was compared between subtypes with the Wilcoxon test. Overlap with the 49-gene Moffitt signature was counted (circularity check), and GO Biological Process enrichment was run separately on genes higher in each subtype.
 
 
-### Phase 2: GSE71729
+### Phase 2: GSE71729 and GSE21501
 
 #### 8. GSE71729 setup and validation
 
@@ -130,6 +130,12 @@ Each Moffitt signature gene's direction was taken from the TCGA and GEO basal vs
 **Script:** `scripts/11_liver_metastasis_genes.R`
 
 Liver metastases were compared with primaries using limma with the basal-classical score and a tumour-content score (mean z of control-panel genes) as covariates, and separately with normal liver. A gene was kept if it changed by more than 2-fold (padj < 0.05) against primaries and in the same direction against normal liver (padj < 0.05). Down genes that were normal-pancreas tissue genes (significantly lower in primaries than normal pancreas, logFC < -1) were removed, plus islet genes (PPY, PPY2, CPE) by hand. GO BP enrichment was run on the final lists.
+
+#### 12. GSE21501 processing and overlap check
+
+**Script:** `scripts/12_gse21501_overlap_check.R`
+
+Values are log2 ratios (sample Cy5 / common reference Cy3). Control spots and unannotated probes were removed and probes averaged per gene (19,749 genes). Patient overlap with GSE71729 was tested without IDs: each gene was centred within its own dataset (which removes the ratio vs intensity difference, since the common reference is constant per gene), samples were correlated across datasets, and a pair was called the same patient if r > 0.6 and survival months were identical.
 ---
 
 ## Repository structure
@@ -150,6 +156,7 @@ scripts/
   09_psca_and_control_panel.R     PSCA survival/subtype, GEO basal vs classical, control panel
   10_subtype_score_metastasis.R   basal-classical score, organ background, metastases vs primaries
   11_liver_metastasis_genes.R     liver-met genes beyond subtype, tumour content and tissue background
+  12_gse21501_overlap_check.R     GSE21501 processing and patient-overlap check with GSE71729
 results/tables/              DESeq2, DEG and enrichment tables (_confirmed150)
 results/figures/             figures
 legacy/                      original 178-tumour script (superseded)
