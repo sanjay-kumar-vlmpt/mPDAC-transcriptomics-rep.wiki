@@ -234,6 +234,22 @@ About 90% of naive "metastasis genes" were explained by liver tissue in the samp
 
 **Caveats.** Bulk data cannot show which cells change (for example, fewer antigen-presenting immune cells vs cancer cells switching MHC class II off). Metastases were likely sampled at autopsy, and patient structure is unknown. Beyond the basal shift, no strong cancer-cell-intrinsic program emerged. Single-cell data (GSE154778) is needed to resolve the cell of origin.
 
+### GSE21501: not an independent cohort
+
+**Script:** `scripts/12_gse21501_overlap_check.R`
+
+GSE21501 (Stratford et al. 2010; Agilent 4x44K two-colour arrays, log2 sample/reference ratios) was planned as a third, independent survival cohort: 132 primary tumours, 102 with survival (resected patients from Johns Hopkins, NorthShore and Northwestern). It comes from the same lab and platform as GSE71729, so patient overlap was checked first. With no shared patient IDs, each gene was centred within its own dataset and every GSE21501 sample was correlated with every GSE71729 primary.
+
+| Measure | Result |
+|---|---|
+| Unrelated tumour pairs, median correlation | -0.01 |
+| GSE21501 samples whose best GSE71729 match has r > 0.6 and identical survival months | **89 of 102 (87%)** |
+| Remaining, possibly independent patients | about 10 (too few for survival analysis) |
+
+![GSE21501 overlap](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/GSE21501_overlap_histogram.png?raw=true)
+
+**Interpretation.** Most GSE21501 survival patients are the same patients as GSE71729 primaries, so a survival test there would repeat the GSE71729 result and could not count as independent replication. GSE21501 was therefore not used for validation. Two samples were also flagged during processing (P271N, a possible normal sample, and P188T, an IPMN-associated tumour).
+
 ---
 
 ## Cohort Correction Log
@@ -275,7 +291,8 @@ DESeq2 was rerun on 150 tumours + 4 normals. 520 of the original 535 high-confid
 - [x] Bulk validation in GSE71729 (Phase 2)
 - [x] Liver metastasis genes beyond subtype and liver background (GSE71729)
 - [ ] Single-cell: which cells lose antigen presentation in liver metastases; is the hypoxia program present in cancer cells? (GSE154778)
-- [ ] Survival validation in GSE21501
+- [x] GSE21501 checked: 89/102 survival patients overlap GSE71729, so not used as an independent cohort
+- [ ] Optional later: an independent survival cohort from a different centre (for example GSE62452, GSE57495 or E-MTAB-6134), after an overlap check
 - [ ] Pan-cancer and GTEx specificity checks
 
 ---
