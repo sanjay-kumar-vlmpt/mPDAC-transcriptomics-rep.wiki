@@ -2,7 +2,7 @@
 
 # Phase 1: TCGA-PAAD
 
-> Phase 1 compares primary PDAC with normal pancreas and is **not metastasis-specific** (TCGA-PAAD has one metastatic sample). Phase 2 adds validation and a first metastasis comparison in GSE71729.
+> Phase 1 compares primary PDAC with normal pancreas and is **not metastasis-specific** (TCGA-PAAD has one metastatic sample). Phase 2 adds validation and a first metastasis comparison in GSE71729; Phase 3 compares metastatic and primary cells directly with single-cell data (GSE154778).
 
 
 ### Differential expression (150 confirmed tumours vs 4 normals)
@@ -252,6 +252,64 @@ GSE21501 (Stratford et al. 2010; Agilent 4x44K two-colour arrays, log2 sample/re
 
 ---
 
+# Phase 3: Single-cell analysis of primaries and metastases (GSE154778)
+
+> GSE154778 (Lin et al. 2020): 10x Genomics single-cell RNA-seq of 10 primary PDAC (surgical resections) and 6 metastases (core-needle biopsies of living patients: 5 liver, 1 omentum). Single-cell data measures each cell separately, so cancer cells and immune cells can be compared directly instead of inferring them from a tissue mixture.
+
+### Data preparation and quality control
+
+**Script:** `scripts/13_gse154778_qc_clustering.R`
+
+- The samples were processed with three versions of the 10x software, and five of six metastases used a different gene list from the primaries. Matching genes by name would have created false metastasis-vs-primary differences, so genes were matched by Ensembl ID: **30,358 genes** shared by all 16 samples (by name, only 20,283).
+- MET02-MET06 contain no mitochondrial reads (removed before upload), so mitochondrial genes were excluded from comparisons and % mitochondrial was only used as a filter where it exists.
+- QC (300-7,000 genes, at least 1,000 UMIs, < 20% mitochondrial, < 5% haemoglobin) kept **14,070 of 17,086 cells**. P02 was mostly dying cells (13% kept), P04 had a shallow library (17%) and MET03 was mostly red blood cells (23%).
+
+![QC](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/GSE154778_qc_violin.png?raw=true)
+
+### Cell types
+
+Clustering (20 principal components, resolution 0.5) gave 17 clusters, labelled with marker genes.
+
+| Cell type | Cells | Markers |
+|---|---|---|
+| Cancer | 9,726 | KRT19, CEACAM6; patient-specific clusters |
+| Macrophages | 1,564 | C1QC, TREM2, CD68 |
+| Fibroblasts (C7+ and LRRC15+) | 1,472 | DCN, C7, APOD / COL11A1, LRRC15 |
+| T/NK cells | 563 | CD3E, CD2, NKG7, TIGIT |
+| Ductal, uncertain (P06) | 397 | CFTR, SLC4A4 (normal-duct genes) |
+| Endothelial | 348 | VWF, PLVAP |
+
+![Cell types](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/GSE154778_umap_celltype.png?raw=true)
+
+Cancer cells cluster by patient, while normal cells (macrophages, T cells, fibroblasts) mix across patients, as expected. P01 (older 10x chemistry) showed no batch effect. Basal (MET06, LY6D) and classical (P08, REG4) programs are visible in individual patients' cancer cells. MET05's cancer cells express acinar enzymes (CPA1, PRSS1), which is atypical; MET05 contributes about 40% of metastatic cells, so every metastasis result was repeated without it. No hepatocytes were captured, so liver-tissue contamination does not affect this dataset.
+
+Metastases contained no fibroblasts and primaries varied widely in composition (cancer cells 2-84%). This mostly reflects sampling (needle biopsy vs surgical resection), so cell-type proportions were not interpreted as biology.
+
+### Metastasis vs primary within cell types
+
+**Script:** `scripts/14_gse154778_programs.R`
+
+Each cell was scored for gene programs (Seurat `AddModuleScore`), and patients were compared using one value per patient (median across that patient's cells; at least 30 cancer cells or 10 macrophages), so large samples count once.
+
+| Program | Cells | Metastasis median | Primary median | p | Verdict |
+|---|---|---|---|---|---|
+| **MHC class II** | **Macrophages** | **1.33** | **2.25** | **0.008** (0.019 without MET05) | **Robust** |
+| MHC class II | Cancer cells | -0.62 | -0.15 | 0.020; 0.052 after removing cells with immune RNA | Suggestive |
+| Hypoxia | Cancer cells | 0.04 | -0.04 | 0.14 | Not significant |
+| Basal - classical | Cancer cells | -0.03 | 0.16 | 0.49 | No basal shift |
+
+![Patient scores](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/GSE154778_patient_scores.png?raw=true)
+
+**Interpretation.**
+- **Macrophages in metastases express less MHC class II.** Every metastasis lies below almost every primary, the result holds without MET05, and individual genes (HLA-DRA p = 0.008, CD74 p = 0.020, HLA-DRB1 p = 0.029) are each lower. This explains the bulk Phase 2 finding (lower antigen presentation in liver metastases) at the cell level: it reflects lower expression per macrophage, not only fewer macrophages.
+- **Cancer-cell MHC class II** is also lower, but the difference weakens to borderline after removing cancer cells carrying immune RNA (possible ambient RNA or doublets).
+- **Hypoxia** in cancer cells from living patients leans higher in metastases, in the same direction as the bulk result, but is not significant; the autopsy explanation from Phase 2 is neither confirmed nor ruled out.
+- **The bulk basal enrichment in metastases was not seen in cancer cells** in this small cohort. The bulk shift may partly reflect non-cancer cells or disease stage.
+
+**Caveats.** Six metastases (five from the liver) against eight primaries; lower macrophage MHC class II may partly reflect organ (liver vs pancreas macrophages) rather than metastasis; biopsy vs resection; treatment history unknown. Whether CD4+ T cells (the partners of MHC class II) are nearby cannot be tested: dissociation removes spatial information, and too few CD4+ T cells were captured.
+
+---
+
 ## Cohort Correction Log
 
 The first analysis used all 178 tumours labelled "Primary Tumor". `sample_type` does not distinguish PDAC from other pancreatic tumour types, and this affected the results.
@@ -284,13 +342,14 @@ DESeq2 was rerun on 150 tumours + 4 normals. 520 of the original 535 high-confid
 
 - [x] Rerun SI and KLRF1 survival on the 150-tumour cohort
 - [x] Basal vs classical tumour-only DESeq2 (avoids the 4-normal limitation)
-- [ ] Test whether the basal/squamous and EMT programs are stronger in metastases (GSE154778)
+- [x] Test whether the basal program is stronger in metastatic cancer cells (GSE154778): not seen
 - [x] Check the TCGA paper's reason for excluding the duct carcinomas (12, partly explained by low tumour content)
 - [x] Build the `scripts/` files from the analysis code
-- [ ] GSE154778: Seurat pipeline, primary vs metastatic comparison
+- [x] GSE154778: Seurat pipeline, primary vs metastatic comparison (scripts 13-14)
 - [x] Bulk validation in GSE71729 (Phase 2)
 - [x] Liver metastasis genes beyond subtype and liver background (GSE71729)
-- [ ] Single-cell: which cells lose antigen presentation in liver metastases; is the hypoxia program present in cancer cells? (GSE154778)
+- [x] Single-cell: macrophages lose MHC class II in metastases; hypoxia not significant (GSE154778)
+- [ ] Macrophage subtypes: is lower MHC class II a different macrophage type (e.g. liver-resident) or the same type expressing less?
 - [x] GSE21501 checked: 89/102 survival patients overlap GSE71729, so not used as an independent cohort
 - [ ] Optional later: an independent survival cohort from a different centre (for example GSE62452, GSE57495 or E-MTAB-6134), after an overlap check
 - [ ] Pan-cancer and GTEx specificity checks
@@ -304,7 +363,9 @@ DESeq2 was rerun on 150 tumours + 4 normals. 520 of the original 535 high-confid
 - The Cancer Genome Atlas Research Network. Integrated genomic characterization of pancreatic ductal adenocarcinoma. Cancer Cell, 2017.
 - Xu S et al. Using clusterProfiler to characterize multiomics data. Nature Protocols, 2024.
 - Moffitt RA et al. Virtual microdissection identifies distinct tumor- and stroma-specific subtypes of pancreatic ductal adenocarcinoma. Nature Genetics, 2015.
+- Lin W et al. Single-cell transcriptome analysis of tumor and stromal compartments of pancreatic ductal adenocarcinoma primary tumors and metastatic lesions. Genome Medicine, 2020.
+- Hao Y et al. Dictionary learning for integrative, multimodal and scalable single-cell analysis (Seurat v5). Nature Biotechnology, 2024.
 
 ---
 
-*Wiki last updated: 27 November 2026. Analysis ongoing.*
+*Wiki last updated: 6 December 2026. Analysis ongoing.*
