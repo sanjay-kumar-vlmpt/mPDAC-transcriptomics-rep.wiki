@@ -7,7 +7,7 @@
 | Dataset | Type | Purpose | Status |
 |---|---|---|---|
 | TCGA-PAAD | Bulk RNA-seq | Discovery, survival, subtype analysis | Complete (this wiki) |
-| GSE154778 | scRNA-seq, primary and metastatic PDAC | Core mPDAC comparison | Planned, next priority |
+| GSE154778 | scRNA-seq (10x), 10 primary + 6 metastatic PDAC | Core mPDAC comparison at cell level | Done (Phase 3) |
 | GSE71729 | Microarray (Agilent), primary, metastatic and normal tissues | Validation; subtype score; first metastasis comparison | In progress (Phase 2) |
 | GSE21501 | Microarray (Agilent 4x44K), resected primary PDAC | Planned survival validation | Not independent: 89/102 survival patients overlap GSE71729 |
 | GSE155698, GSE212966 | scRNA-seq | Additional tumour microenvironment context | Planned |
@@ -21,12 +21,12 @@
 |---|---|
 | OS | Windows 11 |
 | R | 4.5.2 (RStudio) |
-| Key packages | TCGAbiolinks, SummarizedExperiment, DESeq2, org.Hs.eg.db, clusterProfiler, enrichplot, ggplot2, ggrepel, pheatmap, survival, survminer, GEOquery, limma |
+| Key packages | TCGAbiolinks, SummarizedExperiment, DESeq2, org.Hs.eg.db, clusterProfiler, enrichplot, ggplot2, ggrepel, pheatmap, survival, survminer, GEOquery, limma, Seurat 6.0.1 |
 | Version control | GitHub |
 
 ## Analysis Pipeline
 
-Each step names the script that runs it (steps 7–12 match script numbers 07–12).
+Each step names the script that runs it (steps 7–14 match script numbers 07–14).
 
 ### Phase 1: TCGA-PAAD
 
@@ -136,6 +136,20 @@ Liver metastases were compared with primaries using limma with the basal-classic
 **Script:** `scripts/12_gse21501_overlap_check.R`
 
 Values are log2 ratios (sample Cy5 / common reference Cy3). Control spots and unannotated probes were removed and probes averaged per gene (19,749 genes). Patient overlap with GSE71729 was tested without IDs: each gene was centred within its own dataset (which removes the ratio vs intensity difference, since the common reference is constant per gene), samples were correlated across datasets, and a pair was called the same patient if r > 0.6 and survival months were identical.
+
+### Phase 3: GSE154778 single-cell
+
+#### 13. Loading, QC, clustering and cell types
+
+**Script:** `scripts/13_gse154778_qc_clustering.R`
+
+Per-sample 10x files were read with `Seurat::ReadMtx` using Ensembl IDs, and only IDs present in all 16 samples were kept (names taken from the newest gene list). Cells were kept with 300-7,000 genes, at least 1,000 UMIs, < 20% mitochondrial and < 5% haemoglobin reads. Data were log-normalised; 2,000 variable genes (mitochondrial and haemoglobin genes removed) were scaled and reduced by PCA; 20 PCs were used for the neighbour graph, Louvain clustering (resolution 0.5) and UMAP. Clusters were labelled from canonical markers (dot plot) and `FindAllMarkers`; epithelial clusters of uncertain identity were judged against normal-duct (CFTR, SLC4A4) and cancer-associated (CEACAM6, TFF1) genes.
+
+#### 14. Program scores and metastasis vs primary
+
+**Script:** `scripts/14_gse154778_programs.R`
+
+Cells were scored with `AddModuleScore` for the Moffitt basal and classical genes, MHC class II genes and a core hypoxia set. For each patient the median score was taken across cancer cells (at least 30) or macrophages (at least 10), and metastases were compared with primaries by Wilcoxon test, with and without MET05. Robustness checks: correlation of cancer-cell MHC class II with macrophage content; removal of cancer cells containing immune RNA (PTPRC, CD68, C1QA, TYROBP); individual MHC class II genes in macrophages.
 ---
 
 ## Repository structure
@@ -157,6 +171,8 @@ scripts/
   10_subtype_score_metastasis.R   basal-classical score, organ background, metastases vs primaries
   11_liver_metastasis_genes.R     liver-met genes beyond subtype, tumour content and tissue background
   12_gse21501_overlap_check.R     GSE21501 processing and patient-overlap check with GSE71729
+  13_gse154778_qc_clustering.R    single-cell: loading, QC, clustering, cell-type labels
+  14_gse154778_programs.R         single-cell: program scores, metastasis vs primary per cell type
 results/tables/              DESeq2, DEG and enrichment tables (_confirmed150)
 results/figures/             figures
 legacy/                      original 178-tumour script (superseded)
