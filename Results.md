@@ -301,12 +301,42 @@ Each cell was scored for gene programs (Seurat `AddModuleScore`), and patients w
 ![Patient scores](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/GSE154778_patient_scores.png?raw=true)
 
 **Interpretation.**
-- **Macrophages in metastases express less MHC class II.** Every metastasis lies below almost every primary, the result holds without MET05, and individual genes (HLA-DRA p = 0.008, CD74 p = 0.020, HLA-DRB1 p = 0.029) are each lower. This explains the bulk Phase 2 finding (lower antigen presentation in liver metastases) at the cell level: it reflects lower expression per macrophage, not only fewer macrophages.
+- **Macrophages in metastases express less MHC class II.** Every metastasis lies below almost every primary, the result holds without MET05, and individual genes (HLA-DRA p = 0.008, CD74 p = 0.020, HLA-DRB1 p = 0.029) are each lower. This explains the bulk Phase 2 finding (lower antigen presentation in liver metastases) at the cell level: it is not just fewer macrophages. The subcluster analysis below shows it mainly reflects *which kinds* of macrophages are present.
 - **Cancer-cell MHC class II** is also lower, but the difference weakens to borderline after removing cancer cells carrying immune RNA (possible ambient RNA or doublets).
 - **Hypoxia** in cancer cells from living patients leans higher in metastases, in the same direction as the bulk result, but is not significant; the autopsy explanation from Phase 2 is neither confirmed nor ruled out.
 - **The bulk basal enrichment in metastases was not seen in cancer cells** in this small cohort. The bulk shift may partly reflect non-cancer cells or disease stage.
 
-**Caveats.** Six metastases (five from the liver) against eight primaries; lower macrophage MHC class II may partly reflect organ (liver vs pancreas macrophages) rather than metastasis; biopsy vs resection; treatment history unknown. Whether CD4+ T cells (the partners of MHC class II) are nearby cannot be tested: dissociation removes spatial information, and too few CD4+ T cells were captured.
+**Caveats.** Six metastases (five from the liver) against eight primaries; biopsy vs resection; treatment history unknown. Whether CD4+ T cells (the partners of MHC class II) are nearby cannot be tested: dissociation removes spatial information, and too few CD4+ T cells were captured.
+
+### Macrophage subtypes: different cells, not the same cells switched off
+
+**Script:** `scripts/15_gse154778_macrophage_subtypes.R`
+
+The question: is lower macrophage MHC class II in metastases (a) a *different kind* of macrophage, for example liver-resident Kupffer-like cells, or (b) the *same kind* expressing less? The 1,564 macrophages were re-clustered on their own (12 principal components, resolution 0.3) and the six subclusters were labelled with marker genes.
+
+| Subcluster | Cells | % from metastases | Main source | Markers | MHC class II (median) |
+|---|---|---|---|---|---|
+| 0 C1Q+ APOE+ TAM | 600 | 2.0 | P07 (536) | APOE, C1QA/C, TREM2 | 2.27 |
+| 1 Monocyte-like (primary) | 388 | 1.0 | P09 (253) | LYZ, S100A8/9, VCAN | 1.63 |
+| **2 Antigen-presenting** | 213 | 6.6 | many primaries | HLA-DRA, HLA-DRB1, CD74 highest | **3.05** |
+| 3 Monocyte-like (metastatic) | 163 | 87.1 | MET06 (87), MET04, MET03 | S100A8/9, FCN1, LYZ | 1.72 |
+| **4 VSIG4+ MARCO+ SPP1+** | 156 | 94.2 | MET05 (73), MET04 (63) | VSIG4, MARCO, SPP1 | **1.00** |
+| 5 Dividing | 44 | 15.9 | mixed | MKI67 | 2.01 |
+
+![Macrophage UMAP](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/GSE154778_macrophage_umap.png?raw=true)
+
+![Macrophage markers](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/GSE154778_macrophage_dotplot.png?raw=true)
+
+![MHC class II by subcluster](https://github.com/sanjay-kumar-vlmpt/mPDAC-transcriptomics-rep/blob/main/results/figures/GSE154778_macrophage_MHCII.png?raw=true)
+
+**Interpretation.**
+- **Primary and metastatic macrophages barely overlap.** Subclusters 0-2 are over 93% primary; subclusters 3-4 are 87-94% metastatic.
+- **The drop is mainly a change in composition.** The MHC class II-rich antigen-presenting type (2) is nearly absent from metastases, which instead contain the lowest-MHC class II type (4) and monocyte-like cells (3).
+- **Like-for-like, no clear suppression.** Monocyte-like cells score similarly in primaries and metastases (1.63 vs 1.72).
+- **Subcluster 4 is not classic Kupffer cells.** It expresses VSIG4 and MARCO but lacks CD5L and TIMD4, the most specific markers of liver-resident Kupffer cells. It is more likely made of monocyte-derived macrophages with some liver-niche features; its high SPP1 resembles SPP1+ tumour-associated macrophages described in other cancers.
+- **Contamination check.** 27-54% of cells in *every* subcluster carry at least one EPCAM or KRT19 read (ambient cancer RNA). Removing them keeps the ranking (2 highest at 3.06, 4 lowest at 0.92); monocyte-like cells become 1.57 vs 1.35, a small, cell-level difference that cannot be tested here.
+
+**Caveats.** Each subcluster is dominated by one or two patients, so macrophage type and patient cannot be fully separated with 16 patients. Metastases are needle biopsies and primaries are resections: subcluster 3's S100A8/9 and FCN1 profile fits blood monocytes, which biopsies may capture more. Medians are across cells, without a patient-level test. In the violin plot, groups with very few cells (for example metastatic cells in subcluster 1) have misleading shapes.
 
 ---
 
@@ -349,7 +379,7 @@ DESeq2 was rerun on 150 tumours + 4 normals. 520 of the original 535 high-confid
 - [x] Bulk validation in GSE71729 (Phase 2)
 - [x] Liver metastasis genes beyond subtype and liver background (GSE71729)
 - [x] Single-cell: macrophages lose MHC class II in metastases; hypoxia not significant (GSE154778)
-- [ ] Macrophage subtypes: is lower MHC class II a different macrophage type (e.g. liver-resident) or the same type expressing less?
+- [x] Macrophage subtypes: lower MHC class II is mainly a different mix of macrophage types (VSIG4+ MARCO+ SPP1+, not classic Kupffer cells), not the same type expressing less (script 15)
 - [x] GSE21501 checked: 89/102 survival patients overlap GSE71729, so not used as an independent cohort
 - [ ] Optional later: an independent survival cohort from a different centre (for example GSE62452, GSE57495 or E-MTAB-6134), after an overlap check
 - [ ] Pan-cancer and GTEx specificity checks
@@ -368,4 +398,4 @@ DESeq2 was rerun on 150 tumours + 4 normals. 520 of the original 535 high-confid
 
 ---
 
-*Wiki last updated: 6 December 2026. Analysis ongoing.*
+*Wiki last updated: 12 December 2026. Analysis ongoing.*
