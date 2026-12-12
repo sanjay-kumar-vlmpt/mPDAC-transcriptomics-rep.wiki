@@ -26,7 +26,7 @@
 
 ## Analysis Pipeline
 
-Each step names the script that runs it (steps 7–14 match script numbers 07–14).
+Each step names the script that runs it (steps 7–15 match script numbers 07–15).
 
 ### Phase 1: TCGA-PAAD
 
@@ -150,6 +150,13 @@ Per-sample 10x files were read with `Seurat::ReadMtx` using Ensembl IDs, and onl
 **Script:** `scripts/14_gse154778_programs.R`
 
 Cells were scored with `AddModuleScore` for the Moffitt basal and classical genes, MHC class II genes and a core hypoxia set. For each patient the median score was taken across cancer cells (at least 30) or macrophages (at least 10), and metastases were compared with primaries by Wilcoxon test, with and without MET05. Robustness checks: correlation of cancer-cell MHC class II with macrophage content; removal of cancer cells containing immune RNA (PTPRC, CD68, C1QA, TYROBP); individual MHC class II genes in macrophages.
+
+#### 15. Macrophage subclusters
+
+**Script:** `scripts/15_gse154778_macrophage_subtypes.R`
+
+Macrophages were subset from the scored object; 2,000 variable genes were re-selected and scaled within macrophages, and 12 PCs (elbow plot) were used for the neighbour graph, Louvain clustering (resolution 0.3) and UMAP. Subclusters were labelled from markers of liver-resident (CD5L, VSIG4, MARCO, TIMD4), monocyte-like (S100A8/9, VCAN, FCN1, LYZ), tumour-associated (SPP1, APOE, C1Q, TREM2) and dividing (MKI67) macrophages. The script stops if subcluster sizes differ from the expected values, so labels cannot be attached to the wrong clusters. MHC class II scores (from script 14) were summarised per subcluster, with and without cells carrying any EPCAM or KRT19 read.
+
 ---
 
 ## Repository structure
@@ -173,6 +180,7 @@ scripts/
   12_gse21501_overlap_check.R     GSE21501 processing and patient-overlap check with GSE71729
   13_gse154778_qc_clustering.R    single-cell: loading, QC, clustering, cell-type labels
   14_gse154778_programs.R         single-cell: program scores, metastasis vs primary per cell type
+  15_gse154778_macrophage_subtypes.R  single-cell: macrophage subclusters and MHC class II
 results/tables/              DESeq2, DEG and enrichment tables (_confirmed150)
 results/figures/             figures
 legacy/                      original 178-tumour script (superseded)
